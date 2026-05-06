@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Placement Predictor — AI-Powered Student Placement Analysis</title>
+  <meta name="description" content="AI-powered student placement prediction platform using 13 ML models, SHAP explainability, and real-time analytics."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <!-- CDN Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+<nav class="nav" role="navigation" aria-label="Main navigation">
+  <a class="nav-brand" href="/">
+    <div class="logo-icon">🎓</div>
+    <span>Placement Predictor</span>
+  </a>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-tabs" id="nav-tabs" role="tablist">
+    <li><button class="nav-tab active" data-tab="predict" role="tab" aria-selected="true" id="tab-btn-predict">Predict</button></li>
+    <li><button class="nav-tab" data-tab="history" role="tab" aria-selected="false" id="tab-btn-history">History</button></li>
+    <li><button class="nav-tab" data-tab="analytics" role="tab" aria-selected="false" id="tab-btn-analytics">Analytics</button></li>
+    <li><button class="nav-tab" data-tab="about" role="tab" aria-selected="false" id="tab-btn-about">About</button></li>
+  </ul>
+</nav>
+
+<!-- Toast container -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- ============================================================
+     MAIN CONTENT
+     ============================================================ -->
+<main class="main-content">
+
+  <!-- ==================== PREDICT TAB ==================== -->
+  <section id="tab-predict" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-predict">
+    <div class="hero">
+      <h1>Predict Your Placement<br/>Probability Instantly</h1>
+      <p>Enter your academic and technical profile below. Our ensemble ML model will predict your placement likelihood and give you personalised, actionable feedback.</p>
+    </div>
+
+    <!-- Resume Upload -->
+    <div class="card mb-6">
+      <div class="card-header">
+        <div class="flex items-center justify-between">
+          <h2 style="font-size:1rem;font-weight:700">📄 Auto-fill from Resume</h2>
+          <span style="font-size:0.78rem;color:var(--text-muted)">PDF only</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="upload-area" id="upload-area" role="button" tabindex="0" aria-label="Upload resume PDF">
+          <span class="upload-icon">📎</span>
+          <p style="font-weight:600;margin-bottom:6px">Drag & drop your resume here</p>
+          <p style="font-size:0.85rem;color:var(--text-muted)">or click to browse · PDF files only</p>
+        </div>
+        <input type="file" id="resume-input" accept=".pdf" class="hidden" aria-label="Resume file input"/>
+      </div>
+    </div>
+
+    <!-- Prediction Form -->
+    <div class="card mb-6">
+      <div class="card-header">
+        <h2 style="font-size:1rem;font-weight:700">🎯 Student Profile</h2>
+      </div>
+      <div class="card-body">
+        <form id="predict-form" novalidate>
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label class="form-label" for="cgpa">CGPA (4.0 – 10.0)</label>
+              <input type="number" id="cgpa" class="form-input" min="4" max="10" step="0.01" value="7.5" required aria-required="true"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="iq">IQ Score</label>
+              <input type="number" id="iq" class="form-input" min="70" max="160" value="105" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="dsa">DSA Score (0 – 100)</label>
+              <input type="number" id="dsa" class="form-input" min="0" max="100" value="65" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="core_cs">Core CS Score (0 – 100)</label>
+              <input type="number" id="core_cs" class="form-input" min="0" max="100" value="70" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="aptitude">Aptitude Score (0 – 100)</label>
+              <input type="number" id="aptitude" class="form-input" min="0" max="100" value="70" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="internships">Internships Completed</label>
+              <input type="number" id="internships" class="form-input" min="0" max="10" value="0" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="projects">Projects Completed</label>
+              <input type="number" id="projects" class="form-input" min="0" max="20" value="2" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="hackathons">Hackathons Won</label>
+              <input type="number" id="hackathons" class="form-input" min="0" max="20" value="0" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="comm">Communication Skill (1 – 10)</label>
+              <div class="slider-wrapper">
+                <input type="range" id="comm" class="form-slider" min="1" max="10" value="6"/>
+                <span class="slider-value" id="comm_val">6</span>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="flex gap-3 mt-6" style="flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary btn-lg" id="predict-btn">
+              ⚡ Predict Placement
+            </button>
+            <button type="button" class="btn btn-ghost" id="export-btn" title="Download PDF report">
+              📥 Export PDF
+            </button>
+            <button type="reset" class="btn btn-ghost" onclick="document.getElementById('result-section')?.classList.add('hidden')">
+              🔄 Reset
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Result Section -->
+    <div id="result-section" class="hidden">
+
+      <!-- Hero Result -->
+      <div id="res-hero" class="result-hero placed">
+        <span id="res-emoji" class="result-emoji">🎉</span>
+        <div id="res-label" class="result-label"></div>
+        <div id="res-prob" class="result-prob"></div>
+        <div class="result-prob-label">Placement Probability</div>
+        <div class="probability-bar mt-4" style="max-width:400px;margin-left:auto;margin-right:auto">
+          <div class="probability-fill" id="res-prob-fill" style="width:0%"></div>
+        </div>
+        <div style="margin-top:12px;font-size:0.8rem;color:var(--text-muted)">
+          Model: <span id="model-used-tag" style="color:var(--accent-cyan);font-weight:600"></span>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="card mb-6">
+        <div class="card-header"><h2 style="font-size:0.95rem;font-weight:700">📊 Your Academic Profile</h2></div>
+        <div class="card-body"><div class="metrics-grid" id="metrics-grid"></div></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="card mb-6">
+        <div class="card-header"><h2 style="font-size:0.95rem;font-weight:700">💡 Actionable Improvement Tips</h2></div>
+        <div class="card-body"><div class="feedback-list" id="feedback-list"></div></div>
+      </div>
+
+      <!-- Roles + Tiers -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px" class="responsive-two-col">
+        <div class="card">
+          <div class="card-header"><h2 style="font-size:0.95rem;font-weight:700">🎯 Recommended Roles</h2></div>
+          <div class="card-body"><div class="roles-grid" id="roles-grid"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 style="font-size:0.95rem;font-weight:700">🏢 Company Tier Fit</h2></div>
+          <div class="card-body"><div class="tiers-list" id="tiers-list"></div></div>
+        </div>
+      </div>
+
+      <!-- Feedback Widget -->
+      <div class="card" id="feedback-section">
+        <div class="card-header"><h2 style="font-size:0.95rem;font-weight:700">⭐ Rate This Prediction</h2></div>
+        <div class="card-body">
+          <form id="feedback-form">
+            <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:16px">How accurate was this prediction?</p>
+            <div class="star-rating mb-4" id="star-rating" role="group" aria-label="Star rating">
+              <span class="star" role="button" tabindex="0" aria-label="1 star">⭐</span>
+              <span class="star" role="button" tabindex="0" aria-label="2 stars">⭐</span>
+              <span class="star" role="button" tabindex="0" aria-label="3 stars">⭐</span>
+              <span class="star" role="button" tabindex="0" aria-label="4 stars">⭐</span>
+              <span class="star" role="button" tabindex="0" aria-label="5 stars">⭐</span>
+            </div>
+            <div class="flex gap-3 mb-4" style="justify-content:center">
+              <button type="button" class="btn btn-secondary btn-sm accuracy-btn" data-value="yes">✅ Yes, accurate</button>
+              <button type="button" class="btn btn-secondary btn-sm accuracy-btn" data-value="no">❌ Not accurate</button>
+            </div>
+            <div style="text-align:center">
+              <button type="submit" class="btn btn-primary" id="feedback-btn">Submit Feedback</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div><!-- /result-section -->
+  </section>
+
+  <!-- ==================== HISTORY TAB ==================== -->
+  <section id="tab-history" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-history">
+    <div class="hero">
+      <h1 style="font-size:2rem">Your Past Predictions</h1>
+      <p>All predictions made in this browser session, sorted by newest first. Click column headers to re-sort.</p>
+    </div>
+    <div class="card">
+      <div class="card-body" id="history-body-wrap">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ANALYTICS TAB ==================== -->
+  <section id="tab-analytics" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-analytics">
+    <div class="hero">
+      <h1 style="font-size:2rem">Platform Analytics</h1>
+      <p>Real-time aggregate statistics across all users and predictions on this platform.</p>
+    </div>
+    <div id="analytics-content">
+      <div class="skeleton skeleton-chart mb-6"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  </section>
+
+  <!-- ==================== ABOUT TAB ==================== -->
+  <section id="tab-about" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-about">
+    <div class="hero">
+      <h1 style="font-size:2rem">How It Works</h1>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px">
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:12px">🤖</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px">13 ML Models</h3>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">Logistic Regression (L1/L2), Decision Tree, Random Forest, Gradient Boosting, XGBoost, LightGBM, CatBoost, SVM, KNN, AdaBoost, MLP Neural Network, Stacking Ensemble, and Voting Ensemble — all trained and auto-compared.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:12px">⚖️</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px">SMOTE + Optuna</h3>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">Trained on 10,000 synthetic samples with realistic noise and ~35% class imbalance. SMOTE oversampling handles imbalance. Optuna auto-tunes hyperparameters across 30 trials per model.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:12px">🔍</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px">SHAP Explainability</h3>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">The best model is explained using SHAP values — so you know exactly which features drove your prediction and by how much.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:12px">🗄️</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px">MongoDB Atlas</h3>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">Every prediction, resume parse, and feedback response is stored in MongoDB Atlas for analytics aggregation and history retrieval.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:12px">🚀</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px">Enterprise Backend</h3>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">Flask Blueprints, JWT auth, Pydantic v2 validation, Flask-Limiter rate limiting, structured rotating logs, and Docker support.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:12px">📄</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px">Resume Auto-Fill</h3>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">Upload your PDF resume and the system uses regex + keyword heuristics to auto-fill your CGPA, DSA score, internships, projects, and more.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Quick Reference -->
+    <div class="card mt-6">
+      <div class="card-header"><h2 style="font-size:0.95rem;font-weight:700">📡 API Endpoints</h2></div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge badge-green">POST</span></td><td><code>/api/v1/predict</code></td><td>Run ML prediction</td></tr>
+              <tr><td><span class="badge badge-green">POST</span></td><td><code>/api/v1/parse_resume</code></td><td>Parse PDF resume</td></tr>
+              <tr><td><span class="badge" style="background:rgba(59,130,246,0.15);color:#3b82f6">GET</span></td><td><code>/api/v1/history/&lt;session_id&gt;</code></td><td>Fetch session history</td></tr>
+              <tr><td><span class="badge" style="background:rgba(59,130,246,0.15);color:#3b82f6">GET</span></td><td><code>/api/v1/analytics/summary</code></td><td>Aggregate stats</td></tr>
+              <tr><td><span class="badge" style="background:rgba(59,130,246,0.15);color:#3b82f6">GET</span></td><td><code>/api/v1/analytics/model</code></td><td>Model comparison data</td></tr>
+              <tr><td><span class="badge" style="background:rgba(59,130,246,0.15);color:#3b82f6">GET</span></td><td><code>/api/v1/health</code></td><td>Health check</td></tr>
+              <tr><td><span class="badge badge-green">POST</span></td><td><code>/api/v1/feedback</code></td><td>Submit feedback</td></tr>
+              <tr><td><span class="badge" style="background:rgba(59,130,246,0.15);color:#3b82f6">GET</span></td><td><code>/api/v1/leaderboard</code></td><td>Top 10 profiles</td></tr>
+              <tr><td><span class="badge badge-green">POST</span></td><td><code>/api/v1/auth/register</code></td><td>Register user</td></tr>
+              <tr><td><span class="badge badge-green">POST</span></td><td><code>/api/v1/auth/login</code></td><td>Login + JWT token</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+<style>
+@media (max-width:768px) {
+  .responsive-two-col { grid-template-columns: 1fr !important; }
+}
+</style>
+</body>
+</html>

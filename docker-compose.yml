@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    container_name: placeai_app
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+      - MONGO_URI=mongodb://mongo:27017/placement_db
+      - DB_NAME=placement_db
+      - JWT_SECRET=dev-jwt-secret-change-in-prod
+      - FLASK_SECRET_KEY=dev-flask-secret
+      - ALLOWED_ORIGINS=http://localhost:5000
+      - MODEL_DIR=models/
+      - LOG_LEVEL=DEBUG
+      - LOG_FILE=logs/app.log
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    command: >
+      sh -c "python ml/train.py --fast && gunicorn run:app --workers=2 --bind=0.0.0.0:5000 --timeout=120"
+
+  mongo:
+    image: mongo:7.0
+    container_name: placeai_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
